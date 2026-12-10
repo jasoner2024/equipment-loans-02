@@ -2,16 +2,29 @@ name: Lint
 
 on: pull_request
 
+permissions:
+  contents: read
+
+
+
 jobs:
   lint:
     name: Python linter
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
       - run: pip install ruff==0.17.6
       - run: ruff check .
       - name: Show the branch
         run: echo "Linted the branch ${{ github.head_ref }}"
+      - name: Create and push SHA tag
+        run: |
+          # Use the first 7 characters for a short SHA (or use $GITHUB_SHA for the full 40-char hash)
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          TAG_NAME="sha-${SHORT_SHA}"
+          git tag -a "$TAG_NAME" -m "Automated tag for commit $SHORT_SHA"
